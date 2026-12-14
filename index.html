@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vyom | Open-Source Browser Trading Terminal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #090d16; color: #e2e8f0; padding: 14px; }
+    .header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #111827; border-radius: 10px; border: 1px solid #1f2937; margin: 0 auto 14px; max-width: 1100px; }
+    .logo { font-size: 20px; font-weight: 800; color: #38bdf8; letter-spacing: 0.5px; }
+    .badge { font-size: 11px; background: #064e3b; color: #34d399; padding: 4px 8px; border-radius: 20px; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; max-width: 1100px; margin: auto; }
+    @media(min-width: 768px) { .grid { grid-template-columns: 2fr 1fr; } }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 16px; }
+    .card h3 { font-size: 14px; color: #94a3b8; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .symbol-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .sym-btn { background: #1f2937; color: #e2e8f0; border: 1px solid #374151; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; }
+    .sym-btn.active { background: #0284c7; border-color: #38bdf8; color: white; }
+    #chart-box { height: 380px; width: 100%; border-radius: 8px; overflow: hidden; background: #0b1120; }
+    label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 10px; margin-bottom: 12px; border-radius: 6px; border: 1px solid #374151; background: #1f2937; color: #fff; font-size: 14px; }
+    .btn-calc { width: 100%; padding: 11px; background: #10b981; color: #052e16; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+    .res-box { margin-top: 12px; padding: 12px; background: #0b1120; border-radius: 8px; border-left: 3px solid #38bdf8; font-size: 13px; line-height: 1.6; display: none; }
+    .watch-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #1f2937; border-radius: 6px; margin-bottom: 6px; font-size: 13px; }
+    .del-btn { background: none; border: none; color: #f87171; cursor: pointer; font-weight: bold; }
+    .footer { text-align: center; font-size: 11px; color: #64748b; margin-top: 18px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">⚡ Vyom <span style="font-size:12px; color:#64748b; font-weight:400;">v0.1 Terminal</span></div>
+    <div class="badge">100% Open-Source • Local-First</div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>📈 Live Market Cockpit (Stocks & Crypto)</h3>
+      <div class="symbol-bar">
+        <button class="sym-btn active" onclick="loadChart('BINANCE:BTCUSDT', this)">BTC/USDT</button>
+        <button class="sym-btn" onclick="loadChart('BINANCE:ETHUSDT', this)">ETH/USDT</button>
+        <button class="sym-btn" onclick="loadChart('BSE:SENSEX', this)">SENSEX</button>
+        <button class="sym-btn" onclick="loadChart('NSE:RELIANCE', this)">RELIANCE</button>
+        <button class="sym-btn" onclick="loadChart('NSE:HDFCBANK', this)">HDFC BANK</button>
+      </div>
+      <div id="chart-box"></div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <div class="card">
+        <h3>🧮 Instant Net Profit & Fee Calculator</h3>
+        <label>Segment</label>
+        <select id="seg">
+          <option value="0.0005">Indian Equity Intraday (~0.05%)</option>
+          <option value="0.0015">Indian Equity Delivery (~0.15%)</option>
+          <option value="0.001">Crypto Futures (~0.10%)</option>
+        </select>
+        <label>Buy Price (₹ / $)</label>
+        <input type="number" id="buy" placeholder="1000">
+        <label>Sell Price (₹ / $)</label>
+        <input type="number" id="sell" placeholder="1030">
+        <label>Quantity</label>
+        <input type="number" id="qty" placeholder="25">
+        <button class="btn-calc" onclick="calcProfit()">Calculate Real Profit</button>
+        <div class="res-box" id="res"></div>
+      </div>
+
+      <div class="card">
+        <h3>📌 My Local Watchlist (Device Saved)</h3>
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <input type="text" id="noteInput" placeholder="e.g. Watch NIFTY 24500 PE" style="margin-bottom:0;">
+          <button onclick="addWatch()" style="padding:0 14px; background:#38bdf8; color:#090d16; font-weight:700; border:none; border-radius:6px; cursor:pointer;">+</button>
+        </div>
+        <div id="watchList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Vyom Open-Source Trading Terminal • Zero Data Collected • Not SEBI Registered Advice
+  </div>
+
+  <script type="text/javascript" src="https://tradingview.com"></script>
+  <script>
+    function loadChart(symbol, btn) {
+      document.querySelectorAll('.sym-btn').forEach(b => b.classList.remove('active'));
+      if(btn) btn.classList.add('active');
+      document.getElementById('chart-box').innerHTML = '';
+      new TradingView.widget({
+        "width": "100%",
+        "height": 380,
+        "symbol": symbol,
+        "interval": "15",
+        "timezone": "Asia/Kolkata",
+        "theme": "dark",
+        "style": "1",
+        "locale": "en",
+        "toolbar_bg": "#111827",
+        "enable_publishing": false,
+        "hide_top_toolbar": false,
+        "container_id": "chart-box"
+      });
+    }
+    loadChart('BINANCE:BTCUSDT', document.querySelector('.sym-btn'));
+
+    function calcProfit() {
+      let rate = parseFloat(document.getElementById('seg').value);
+      let b = parseFloat(document.getElementById('buy').value) || 0;
+      let s = parseFloat(document.getElementById('sell').value) || 0;
+      let q = parseFloat(document.getElementById('qty').value) || 0;
+      let gross = (s - b) * q;
+      let fees = ((b + s) * q) * rate;
+      let net = gross - fees;
+      let box = document.getElementById('res');
+      box.style.display = 'block';
+      box.innerHTML = `Gross P&L: <b>${gross.toFixed(2)}</b><br>Est. Charges/Tax: <b>-${fees.toFixed(2)}</b><br>Net P&L: <b style="color:${net>=0?'#34d399':'#f87171'}; font-size:15px;">${net.toFixed(2)}</b>`;
+    }
+
+    let notes = JSON.parse(localStorage.getItem('vyom_notes') || '["BTC/USDT Breakout Watch", "RELIANCE Quarterly Results"]');
+    function renderWatch() {
+      let list = document.getElementById('watchList');
+      list.innerHTML = notes.map((n, i) => `<div class="watch-row"><span>${n}</span><button class="del-btn" onclick="delWatch(${i})">✕</button></div>`).join('');
+      localStorage.setItem('vyom_notes', JSON.stringify(notes));
+    }
+    function addWatch() {
+      let val = document.getElementById('noteInput').value.trim();
+      if(val) { notes.unshift(val); document.getElementById('noteInput').value = ''; renderWatch(); }
+    }
+    function delWatch(i) { notes.splice(i, 1); renderWatch(); }
+    renderWatch();
+  </script>
+</body>
+</html>

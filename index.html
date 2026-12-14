@@ -17,7 +17,7 @@
     .symbol-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .sym-btn { background: #1f2937; color: #e2e8f0; border: 1px solid #374151; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; }
     .sym-btn.active { background: #0284c7; border-color: #38bdf8; color: white; }
-    #chart-box { height: 400px; width: 100%; border-radius: 8px; overflow: hidden; background: #0b1120; border: 1px solid #1f2937; }
+    #chart-frame { height: 420px; width: 100%; border-radius: 8px; border: 1px solid #1f2937; background: #0b1120; }
     label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
     input, select { width: 100%; padding: 10px; margin-bottom: 12px; border-radius: 6px; border: 1px solid #374151; background: #1f2937; color: #fff; font-size: 14px; }
     .btn-calc { width: 100%; padding: 11px; background: #10b981; color: #052e16; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
@@ -30,7 +30,7 @@
 <body>
 
   <div class="header">
-    <div class="logo">⚡ Vyom <span style="font-size:12px; color:#64748b; font-weight:400;">v0.2 Terminal</span></div>
+    <div class="logo">⚡ Vyom <span style="font-size:12px; color:#64748b; font-weight:400;">v0.3 Terminal</span></div>
     <div class="badge">100% Open-Source • Local-First</div>
   </div>
 
@@ -44,7 +44,7 @@
         <button class="sym-btn" onclick="loadChart('NSE:RELIANCE', this)">RELIANCE</button>
         <button class="sym-btn" onclick="loadChart('NSE:HDFCBANK', this)">HDFC BANK</button>
       </div>
-      <div id="chart-box"></div>
+      <iframe id="chart-frame" frameborder="0" allowtransparency="true" scrolling="no" allowfullscreen></iframe>
     </div>
 
     <div style="display:flex; flex-direction:column; gap:14px;">
@@ -85,14 +85,8 @@
     function loadChart(symbol, btn) {
       document.querySelectorAll('.sym-btn').forEach(b => b.classList.remove('active'));
       if(btn) btn.classList.add('active');
-      const box = document.getElementById('chart-box');
-      box.innerHTML = '';
-      const script = document.createElement('script');
-      script.src = 'https://tradingview.com';
-      script.type = 'text/javascript';
-      script.async = true;
-      script.innerHTML = JSON.stringify({
-        "autosize": true,
+      const frame = document.getElementById('chart-frame');
+      const config = encodeURIComponent(JSON.stringify({
         "symbol": symbol,
         "interval": "15",
         "timezone": "Asia/Kolkata",
@@ -100,20 +94,10 @@
         "style": "1",
         "locale": "en",
         "allow_symbol_change": true,
-        "calendar": false,
+        "hide_side_toolbar": false,
         "support_host": "https://tradingview.com"
-      });
-      const widgetDiv = document.createElement('div');
-      widgetDiv.className = 'tradingview-widget-container';
-      widgetDiv.style.height = '100%';
-      widgetDiv.style.width = '100%';
-      const innerDiv = document.createElement('div');
-      innerDiv.className = 'tradingview-widget-container__widget';
-      innerDiv.style.height = '100%';
-      innerDiv.style.width = '100%';
-      widgetDiv.appendChild(innerDiv);
-      widgetDiv.appendChild(script);
-      box.appendChild(widgetDiv);
+      }));
+      frame.src = `https://tradingview-widget.com{config}`;
     }
     loadChart('BINANCE:BTCUSDT', document.querySelector('.sym-btn'));
 
